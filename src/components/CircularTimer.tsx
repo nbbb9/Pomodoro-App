@@ -1,0 +1,180 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { View, PanResponder, GestureResponderEvent, TouchableOpacity, Text } from 'react-native';
+import Svg, { Circle, Path, G, Text as SvgText } from 'react-native-svg';
+
+interface CircularTimerProps {
+  size?: number;
+  strokeWidth?: number;
+}
+
+export default function CircularTimer({ size = 300, strokeWidth = 40 }: CircularTimerProps) {
+  const [seconds, setSeconds] = useState(25 * 60); // 기본 25분
+  const [isActive, setIsActive] = useState(false);
+  const [initialSeconds, setInitialSeconds] = useState(25 * 60); // 시작 시점의 총 시간
+
+  const center = size / 2;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  // 타이머 로직
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+
+    if (isActive && seconds > 0) {
+      interval = setInterval(() => {
+        setSeconds((prev) => prev - 1);
+      }, 1000);
+    } else if (seconds === 0) {
+      setIsActive(false);
+    }
+
+    return () => clearInterval(interval);
+  }, [isActive, seconds]);
+
+  // 좌표를 각도로 변환하여 시간 설정
+  const handleGesture = (event: GestureResponderEvent) => {
+    if (isActive) return; // 타이머 작동 중에는 시간 조절 불가
+
+    const { locationX, locationY } = event.nativeEvent;
+    const x = locationX - center;
+    const y = locationY - center;
+
+    // 각도 계산 (12시 방향이 0도가 되도록 조정)
+    let angle = Math.atan2(y, x) * (180 / Math.PI) + 90;
+    if (angle < 0) angle += 360;
+
+    // 각도를 분 단위로 변환 (360도 = 60분)
+    const newMinutes = Math.round((angle / 360) * 60);
+    // 최소 1분, 최대 60분
+    const clampedMinutes = Math.max(1, Math.min(60, newMinutes));
+    
+    setSeconds(clampedMinutes * 60);
+    setInitialSeconds(clampedMinutes * 60);
+  };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: handleGesture,
+      onPanResponderMove: handleGesture,
+    })
+  ).current;
+
+  // 부채꼴 경로 생성 함수
+  const getArcPath = (percent: number) => {
+    const angle = percent * 360;
+    const startAngle = 0;
+    const endAngle = angle;
+
+    const start = polarToCartesian(center, center, radius, endAngle);
+    const end = polarToCartesian(center, center, radius, startAngle);
+
+    const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+
+    // 12시 방향(0도)에서 시작해서 시계 방향으로 그림
+    return [
+      "M", center, center,
+      "L", start.x, start.y,
+      "A", radius, radius, 0, largeArcFlag, 0, end.x, end.y,
+      "Z"
+    ].join(" ");
+  };
+
+  function polarToCartesian(centerX: number, centerY: number, radius: number, angleInDegrees: number) {
+    const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
+    return {
+      x: centerX + (radius * Math.cos(angleInRadians)),
+      y: centerY + (radius * Math.sin(angleInRadians))
+    };
+  }
+
+  // 현재 시간 비율 (설정된 시간 대비 남은 시간)
+  // 설정 모드일 때는 각도에 따라 보여주고, 타이머 작동 중일 때는 남은 시간 비율로 보여줌
+  const displayPercent = isActive 
+    ? seconds / initialSeconds 
+    : seconds / 3600 * 60; // 60분 기준 비율
+
+  // 포맷팅 (MM:SS)
+  const formatTime = (totalSeconds: number) => {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <View className="items-center justify-center">
+      <View 
+        {...panResponder.panHandlers}
+        className="relative items-center justify-center"
+      >
+        <Svg width={size} height={size}>
+          {/* 배경 원 (트랙) */}
+          <Circle
+            cx={center}
+            cy={center}
+            r={radius}
+            stroke="#374151" // gray-700
+            strokeWidth={strokeWidth}
+            fill="transparent"
+          />
+          
+          {/* 부채꼴 (프로그레스) */}
+          {seconds > 0 && (
+            <Path
+              d={getArcPath(seconds / 3600)} // 60분(3600초) 기준 각도 표시
+              fill="#f87171" // red-400
+              opacity={0.8}
+            />
+          )}
+
+          {/* 중앙 텍스트 */}
+          <SvgText
+            x={center}
+            y={center + 10}
+            fontSize="48"
+            fontWeight="bold"
+            fill="white"
+            textAnchor="middle"
+          >
+            {formatTime(seconds)}
+          </SvgText>
+          
+          {/* 상태 텍스트 */}
+          <SvgText
+            x={center}
+            y={center + 40}
+            fontSize="16"
+            fill="#9ca3af" // gray-400
+            textAnchor="middle"
+          >
+            {isActive ? "FOCUS" : "SET TIME"}
+          </SvgText>
+        </Svg>
+      </View>
+
+      {/* 컨트롤 버튼 */}
+      <View className="mt-10 flex-row space-x-4">
+        <TouchableOpacity
+          onPress={() => setIsActive(!isActive)}
+          className={`px-8 py-4 rounded-full ${isActive ? 'bg-yellow-500' : 'bg-green-500'}`}
+        >
+          <Text className="text-white font-bold text-lg">
+            {isActive ? "PAUSE" : "START"}
+          </Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity
+          onPress={() => {
+            setIsActive(false);
+            setSeconds(25 * 60);
+            setInitialSeconds(25 * 60);
+          }}
+          className="px-8 py-4 rounded-full bg-gray-700"
+        >
+          <Text className="text-white font-bold text-lg">RESET</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
