@@ -65,7 +65,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <View className="flex-1 bg-gray-900">
+    <View className={`flex-1 ${theme.rootBg}`}>
       <StatusBar style="light" />
       
       {/* 헤더 */}
@@ -80,7 +80,7 @@ export default function HomeScreen() {
         </View>
         <TouchableOpacity 
           onPress={() => navigation.navigate('Settings')}
-          className="p-2 bg-gray-800 rounded-full"
+          className={`p-2 rounded-full ${theme.itemBg}`}
         >
           <Text className="text-xl">⚙️</Text>
         </TouchableOpacity>
@@ -93,6 +93,7 @@ export default function HomeScreen() {
           strokeWidth={20} 
           color={theme.color} 
           initialDuration={selectedDuration}
+          buttonColor={theme.bg}
         />
       </View>
 
@@ -104,22 +105,26 @@ export default function HomeScreen() {
           showsHorizontalScrollIndicator={false} 
           contentContainerStyle={{ paddingHorizontal: 24, gap: 12 }}
         >
-          {presets.map((min, index) => (
-            <TouchableOpacity
-              key={index}
-              onPress={() => handlePresetPress(min)}
-              onLongPress={() => openEditModal(index, min)}
-              className="w-20 h-20 bg-gray-800 rounded-2xl items-center justify-center border border-gray-700 active:bg-gray-700"
-            >
-              <Text className="text-white text-2xl font-bold">{min}</Text>
-              <Text className="text-gray-500 text-xs">min</Text>
-            </TouchableOpacity>
-          ))}
+          {presets.map((min, index) => {
+            const isSelected = selectedDuration === min * 60;
+            return (
+              <TouchableOpacity
+                key={index}
+                onPress={() => handlePresetPress(min)}
+                onLongPress={() => openEditModal(index, min)}
+                style={isSelected ? { borderColor: theme.color, borderWidth: 2 } : {}}
+                className={`w-20 h-20 rounded-2xl items-center justify-center border border-white/10 ${theme.itemBg}`}
+              >
+                <Text className={`text-2xl font-bold ${isSelected ? 'text-white' : 'text-gray-300'}`}>{min}</Text>
+                <Text className="text-gray-500 text-xs">min</Text>
+              </TouchableOpacity>
+            );
+          })}
 
           {/* 추가 버튼 */}
           <TouchableOpacity
             onPress={openAddModal}
-            className="w-20 h-20 bg-gray-800/50 rounded-2xl items-center justify-center border border-dashed border-gray-600"
+            className={`w-20 h-20 rounded-2xl items-center justify-center border border-dashed border-gray-600 ${theme.itemBg} opacity-50`}
           >
             <Text className="text-gray-400 text-3xl font-light">+</Text>
           </TouchableOpacity>

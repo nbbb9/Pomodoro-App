@@ -7,12 +7,14 @@ interface CircularTimerProps {
   strokeWidth?: number;
   color?: string;
   initialDuration?: number; // 외부에서 시간을 설정하기 위한 prop
+  buttonColor?: string;
 }
 
 export default function CircularTimer({ 
   size = 300, 
   strokeWidth = 40, 
   color = '#f87171',
+  buttonColor = 'bg-emerald-500',
   initialDuration 
 }: CircularTimerProps) {
   const [seconds, setSeconds] = useState(25 * 60); // 기본 25분
@@ -171,7 +173,7 @@ export default function CircularTimer({
       <View className="mt-12 flex-row gap-6">
         <TouchableOpacity
           onPress={() => setIsActive(!isActive)}
-          className={`px-10 py-4 rounded-2xl ${isActive ? 'bg-yellow-500' : 'bg-emerald-500'}`}
+          className={`px-10 py-4 rounded-2xl ${isActive ? 'bg-yellow-500' : buttonColor}`}
         >
           <Text className="text-white font-bold text-lg">
             {isActive ? "PAUSE" : "START"}

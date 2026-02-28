@@ -14,13 +14,12 @@ export default function App() {
       <NavigationContainer>
         <Stack.Navigator screenOptions={{ 
           headerShown: false,
-          contentStyle: { backgroundColor: '#111827' } // gray-900
         }}>
           <Stack.Screen name="Home" component={HomeScreen} />
           <Stack.Screen 
             name="Settings" 
             component={SettingsScreen} 
-            options={{ headerShown: true, headerStyle: { backgroundColor: '#111827' }, headerTintColor: '#fff' }}
+            options={{ headerShown: true, headerStyle: { backgroundColor: 'transparent' }, headerTransparent: true, headerTintColor: '#fff' }}
           />
         </Stack.Navigator>
       </NavigationContainer>

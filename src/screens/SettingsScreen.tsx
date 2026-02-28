@@ -6,7 +6,7 @@ export default function SettingsScreen() {
   const { theme: currentTheme, setThemeName } = useTheme();
 
   return (
-    <View className="flex-1 bg-gray-900 p-6">
+    <View className={`flex-1 p-6 ${currentTheme.rootBg}`}>
       <Text className="text-white text-2xl font-bold mb-6">Theme Color</Text>
       
       <View className="flex-row flex-wrap gap-4">
@@ -18,7 +18,7 @@ export default function SettingsScreen() {
             <TouchableOpacity
               key={key}
               onPress={() => setThemeName(key)}
-              className={`w-[45%] p-4 rounded-xl flex-row items-center justify-between bg-gray-800 border-2 ${
+              className={`w-[45%] p-4 rounded-xl flex-row items-center justify-between border-2 ${currentTheme.itemBg} ${
                 isSelected ? 'border-white' : 'border-transparent'
               }`}
             >
