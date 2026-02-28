@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, PanResponder, GestureResponderEvent, TouchableOpacity, Text } from 'react-native';
 import Svg, { Circle, Path, G, Text as SvgText } from 'react-native-svg';
+import { useLanguage } from '../context/LanguageContext';
 
 interface CircularTimerProps {
   size?: number;
@@ -17,6 +18,7 @@ export default function CircularTimer({
   buttonColor = 'bg-emerald-500',
   initialDuration 
 }: CircularTimerProps) {
+  const { t } = useLanguage();
   const [seconds, setSeconds] = useState(25 * 60); // 기본 25분
   const [isActive, setIsActive] = useState(false);
   const [initialSeconds, setInitialSeconds] = useState(25 * 60); // 시작 시점의 총 시간
@@ -164,7 +166,7 @@ export default function CircularTimer({
             fill="#9ca3af" // gray-400
             textAnchor="middle"
           >
-            {isActive ? "FOCUS" : "SET TIME"}
+            {isActive ? t.focus : t.setTime}
           </SvgText>
         </Svg>
       </View>
@@ -176,7 +178,7 @@ export default function CircularTimer({
           className={`px-10 py-4 rounded-2xl ${isActive ? 'bg-yellow-500' : buttonColor}`}
         >
           <Text className="text-white font-bold text-lg">
-            {isActive ? "PAUSE" : "START"}
+            {isActive ? t.pause : t.start}
           </Text>
         </TouchableOpacity>
         
@@ -188,7 +190,7 @@ export default function CircularTimer({
           }}
           className="px-10 py-4 rounded-2xl bg-gray-700"
         >
-          <Text className="text-white font-bold text-lg">RESET</Text>
+          <Text className="text-white font-bold text-lg">{t.reset}</Text>
         </TouchableOpacity>
       </View>
     </View>

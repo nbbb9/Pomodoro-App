@@ -3,10 +3,12 @@ import { View, Text, TouchableOpacity, ScrollView, Modal, TextInput, Alert } fro
 import { StatusBar } from 'expo-status-bar';
 import CircularTimer from '../components/CircularTimer';
 import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useNavigation } from '@react-navigation/native';
 
 export default function HomeScreen() {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const navigation = useNavigation<any>();
   
   // 프리셋 관리
@@ -40,7 +42,7 @@ export default function HomeScreen() {
   const savePreset = () => {
     const minutes = parseInt(inputText);
     if (isNaN(minutes) || minutes <= 0 || minutes > 60) {
-      Alert.alert("Invalid Input", "Please enter a time between 1 and 60 minutes.");
+      Alert.alert(t.invalidInputTitle, t.invalidInputMessage);
       return;
     }
 
@@ -72,10 +74,10 @@ export default function HomeScreen() {
       <View className="flex-row justify-between items-center px-6 pt-14 pb-4">
         <View>
           <Text className="text-3xl font-bold text-white tracking-wider">
-            POMODORO
+            {t.pomodoro}
           </Text>
           <Text className="text-gray-400 text-xs mt-1">
-            Drag circle or select preset
+            {t.dragToSet}
           </Text>
         </View>
         <TouchableOpacity 
@@ -99,7 +101,7 @@ export default function HomeScreen() {
 
       {/* 프리셋 버튼 영역 */}
       <View className="mt-auto mb-10">
-        <Text className="text-gray-500 ml-6 mb-3 font-medium">QUICK START (MIN)</Text>
+        <Text className="text-gray-500 ml-6 mb-3 font-medium">{t.quickStart}</Text>
         <ScrollView 
           horizontal 
           showsHorizontalScrollIndicator={false} 
@@ -141,7 +143,7 @@ export default function HomeScreen() {
         <View className="flex-1 justify-center items-center bg-black/70">
           <View className="bg-gray-800 p-6 rounded-2xl w-80">
             <Text className="text-white text-xl font-bold mb-4">
-              {editingIndex !== null ? 'Edit Preset' : 'Add Preset'}
+              {editingIndex !== null ? t.editPreset : t.addPreset}
             </Text>
             
             <TextInput
@@ -149,7 +151,7 @@ export default function HomeScreen() {
               keyboardType="number-pad"
               value={inputText}
               onChangeText={setInputText}
-              placeholder="Minutes (1-60)"
+              placeholder={t.minutesPlaceholder}
               placeholderTextColor="#6b7280"
               maxLength={2}
             />
@@ -160,7 +162,7 @@ export default function HomeScreen() {
                   onPress={deletePreset}
                   className="flex-1 bg-red-500/20 py-3 rounded-xl items-center"
                 >
-                  <Text className="text-red-400 font-bold">Delete</Text>
+                  <Text className="text-red-400 font-bold">{t.delete}</Text>
                 </TouchableOpacity>
               )}
               
@@ -168,14 +170,14 @@ export default function HomeScreen() {
                 onPress={() => setModalVisible(false)}
                 className="flex-1 bg-gray-700 py-3 rounded-xl items-center"
               >
-                <Text className="text-white font-bold">Cancel</Text>
+                <Text className="text-white font-bold">{t.cancel}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity 
                 onPress={savePreset}
                 className={`flex-1 py-3 rounded-xl items-center ${theme.bg}`}
               >
-                <Text className="text-white font-bold">Save</Text>
+                <Text className="text-white font-bold">{t.save}</Text>
               </TouchableOpacity>
             </View>
           </View>
