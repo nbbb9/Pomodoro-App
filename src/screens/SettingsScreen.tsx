@@ -6,7 +6,7 @@ export default function SettingsScreen() {
   const { theme: currentTheme, setThemeName } = useTheme();
 
   return (
-    <View className={`flex-1 p-6 ${currentTheme.rootBg}`}>
+    <View className={`flex-1 p-6 pt-28 ${currentTheme.rootBg}`}>
       <Text className="text-white text-2xl font-bold mb-6">Theme Color</Text>
       
       <View className="flex-row flex-wrap gap-4">
