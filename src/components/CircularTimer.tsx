@@ -5,16 +5,30 @@ import Svg, { Circle, Path, G, Text as SvgText } from 'react-native-svg';
 interface CircularTimerProps {
   size?: number;
   strokeWidth?: number;
+  color?: string;
+  initialDuration?: number; // 외부에서 시간을 설정하기 위한 prop
 }
 
-export default function CircularTimer({ size = 300, strokeWidth = 40 }: CircularTimerProps) {
+export default function CircularTimer({ 
+  size = 300, 
+  strokeWidth = 40, 
+  color = '#f87171',
+  initialDuration 
+}: CircularTimerProps) {
   const [seconds, setSeconds] = useState(25 * 60); // 기본 25분
   const [isActive, setIsActive] = useState(false);
   const [initialSeconds, setInitialSeconds] = useState(25 * 60); // 시작 시점의 총 시간
 
   const center = size / 2;
   const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
+
+  useEffect(() => {
+    if (initialDuration) {
+      setSeconds(initialDuration);
+      setInitialSeconds(initialDuration);
+      setIsActive(false);
+    }
+  }, [initialDuration]);
 
   // 타이머 로직
   useEffect(() => {
@@ -123,7 +137,7 @@ export default function CircularTimer({ size = 300, strokeWidth = 40 }: Circular
           {seconds > 0 && (
             <Path
               d={getArcPath(seconds / 3600)} // 60분(3600초) 기준 각도 표시
-              fill="#f87171" // red-400
+              fill={color}
               opacity={0.8}
             />
           )}
@@ -154,10 +168,10 @@ export default function CircularTimer({ size = 300, strokeWidth = 40 }: Circular
       </View>
 
       {/* 컨트롤 버튼 */}
-      <View className="mt-10 flex-row space-x-4">
+      <View className="mt-12 flex-row gap-6">
         <TouchableOpacity
           onPress={() => setIsActive(!isActive)}
-          className={`px-8 py-4 rounded-full ${isActive ? 'bg-yellow-500' : 'bg-green-500'}`}
+          className={`px-10 py-4 rounded-2xl ${isActive ? 'bg-yellow-500' : 'bg-emerald-500'}`}
         >
           <Text className="text-white font-bold text-lg">
             {isActive ? "PAUSE" : "START"}
@@ -170,7 +184,7 @@ export default function CircularTimer({ size = 300, strokeWidth = 40 }: Circular
             setSeconds(25 * 60);
             setInitialSeconds(25 * 60);
           }}
-          className="px-8 py-4 rounded-full bg-gray-700"
+          className="px-10 py-4 rounded-2xl bg-gray-700"
         >
           <Text className="text-white font-bold text-lg">RESET</Text>
         </TouchableOpacity>
