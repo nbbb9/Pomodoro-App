@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, PanResponder, GestureResponderEvent, TouchableOpacity, Text } from 'react-native';
 import Svg, { Circle, Path, G, Text as SvgText } from 'react-native-svg';
 import { useLanguage } from '../context/LanguageContext';
+import { useSound } from '../context/SoundContext';
 
 interface CircularTimerProps {
   size?: number;
@@ -21,6 +22,7 @@ export default function CircularTimer({
   onStatusChange
 }: CircularTimerProps) {
   const { t } = useLanguage();
+  const { playSound } = useSound();
   const [seconds, setSeconds] = useState(25 * 60); // 기본 25분
   const [isActive, setIsActive] = useState(false);
   const [initialSeconds, setInitialSeconds] = useState(25 * 60); // 시작 시점의 총 시간
@@ -50,11 +52,14 @@ export default function CircularTimer({
         setSeconds((prev) => prev - 1);
       }, 1000);
     } else if (seconds === 0) {
+      if (isActive) {
+        playSound();
+      }
       setIsActive(false);
     }
 
     return () => clearInterval(interval);
-  }, [isActive, seconds]);
+  }, [isActive, seconds, playSound]);
 
   // 좌표를 각도로 변환하여 시간 설정
   const handleGesture = useCallback((event: GestureResponderEvent) => {
