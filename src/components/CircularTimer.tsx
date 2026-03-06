@@ -22,7 +22,7 @@ export default function CircularTimer({
   onStatusChange
 }: CircularTimerProps) {
   const { t } = useLanguage();
-  const { playSound, stopSound } = useSound();
+  const { playSound, stopSound, isSoundOn, isVibrationOn, toggleSound, toggleVibration } = useSound();
   const [seconds, setSeconds] = useState(25 * 60); // 기본 25분
   const [isActive, setIsActive] = useState(false);
   const [initialSeconds, setInitialSeconds] = useState(25 * 60); // 시작 시점의 총 시간
@@ -225,6 +225,23 @@ export default function CircularTimer({
             </TouchableOpacity>
           </>
         )}
+      </View>
+
+      {/* 소리/진동 토글 버튼 */}
+      <View className="flex-row gap-6 mt-8 justify-center">
+        <TouchableOpacity 
+          onPress={toggleSound} 
+          className={`p-4 rounded-full ${isSoundOn ? 'bg-gray-700' : 'bg-gray-800 opacity-50'}`}
+        >
+          <Text className="text-2xl">{isSoundOn ? '🔊' : '🔇'}</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity 
+          onPress={toggleVibration} 
+          className={`p-4 rounded-full ${isVibrationOn ? 'bg-gray-700' : 'bg-gray-800 opacity-50'}`}
+        >
+          <Text className="text-2xl">{isVibrationOn ? '📳' : '📴'}</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );

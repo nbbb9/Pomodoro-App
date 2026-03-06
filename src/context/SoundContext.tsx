@@ -26,6 +26,10 @@ interface SoundContextType {
   setSoundType: (type: SoundType) => void;
   playSound: (loop?: boolean) => Promise<void>;
   stopSound: () => Promise<void>;
+  isSoundOn: boolean;
+  isVibrationOn: boolean;
+  toggleSound: () => void;
+  toggleVibration: () => void;
 }
 
 const SoundContext = createContext<SoundContextType>({
@@ -33,11 +37,17 @@ const SoundContext = createContext<SoundContextType>({
   setSoundType: () => {},
   playSound: async () => {},
   stopSound: async () => {},
+  isSoundOn: true,
+  isVibrationOn: true,
+  toggleSound: () => {},
+  toggleVibration: () => {},
 });
 
 export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
   const [soundType, setSoundType] = useState<SoundType>('bell');
   const [sound, setSound] = useState<Audio.Sound | null>(null);
+  const [isSoundOn, setIsSoundOn] = useState(true);
+  const [isVibrationOn, setIsVibrationOn] = useState(true);
 
   useEffect(() => {
     const loadSound = async () => {
@@ -46,6 +56,12 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
         if (savedSound && soundFiles[savedSound as SoundType]) {
           setSoundType(savedSound as SoundType);
         }
+
+        const savedSoundOn = await AsyncStorage.getItem('isSoundOn');
+        if (savedSoundOn !== null) setIsSoundOn(JSON.parse(savedSoundOn));
+
+        const savedVibOn = await AsyncStorage.getItem('isVibrationOn');
+        if (savedVibOn !== null) setIsVibrationOn(JSON.parse(savedVibOn));
       } catch (e) {}
     };
     loadSound();
@@ -55,6 +71,22 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
     setSoundType(type);
     try {
       await AsyncStorage.setItem('userSound', type);
+    } catch (e) {}
+  };
+
+  const toggleSound = async () => {
+    const newValue = !isSoundOn;
+    setIsSoundOn(newValue);
+    try {
+      await AsyncStorage.setItem('isSoundOn', JSON.stringify(newValue));
+    } catch (e) {}
+  };
+
+  const toggleVibration = async () => {
+    const newValue = !isVibrationOn;
+    setIsVibrationOn(newValue);
+    try {
+      await AsyncStorage.setItem('isVibrationOn', JSON.stringify(newValue));
     } catch (e) {}
   };
 
@@ -83,28 +115,30 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
         await sound.unloadAsync();
       }
 
-      // 오디오 모드 설정 (iOS 무음 모드에서도 소리 나게 함)
-      await Audio.setAudioModeAsync({
-        playsInSilentModeIOS: true,
-        staysActiveInBackground: true,
-        shouldDuckAndroid: true,
-        playThroughEarpieceAndroid: false,
-      });
+      if (isSoundOn) {
+        // 오디오 모드 설정 (iOS 무음 모드에서도 소리 나게 함)
+        await Audio.setAudioModeAsync({
+          playsInSilentModeIOS: true,
+          staysActiveInBackground: true,
+          shouldDuckAndroid: true,
+          playThroughEarpieceAndroid: false,
+        });
 
-      // 사운드 로드 및 재생
-      // URL 문자열이면 { uri: ... } 형태로, 로컬 파일(require)이면 그대로 사용
-      const source = typeof soundFiles[soundType] === 'string'
-        ? { uri: soundFiles[soundType] as string }
-        : soundFiles[soundType];
+        // 사운드 로드 및 재생
+        // URL 문자열이면 { uri: ... } 형태로, 로컬 파일(require)이면 그대로 사용
+        const source = typeof soundFiles[soundType] === 'string'
+          ? { uri: soundFiles[soundType] as string }
+          : soundFiles[soundType];
 
-      const { sound: newSound } = await Audio.Sound.createAsync(
-        source,
-        { shouldPlay: true, isLooping: loop } // 로드 즉시 재생 및 반복 설정
-      );
-      
-      setSound(newSound);
+        const { sound: newSound } = await Audio.Sound.createAsync(
+          source,
+          { shouldPlay: true, isLooping: loop } // 로드 즉시 재생 및 반복 설정
+        );
+        
+        setSound(newSound);
+      }
 
-      if (loop) {
+      if (loop && isVibrationOn) {
         // 0ms 대기, 1000ms 진동, 1000ms 대기 패턴으로 반복 (Android)
         Vibration.vibrate([0, 1000, 1000], true);
       }
@@ -114,7 +148,16 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <SoundContext.Provider value={{ soundType, setSoundType: changeSoundType, playSound, stopSound }}>
+    <SoundContext.Provider value={{ 
+      soundType, 
+      setSoundType: changeSoundType, 
+      playSound, 
+      stopSound,
+      isSoundOn,
+      isVibrationOn,
+      toggleSound,
+      toggleVibration
+    }}>
       {children}
     </SoundContext.Provider>
   );
