@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { Vibration } from 'react-native';
 import { Audio } from 'expo-av';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -72,6 +73,7 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
       await sound.unloadAsync();
       setSound(null);
     }
+    Vibration.cancel();
   };
 
   const playSound = async (loop = false) => {
@@ -101,6 +103,11 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
       );
       
       setSound(newSound);
+
+      if (loop) {
+        // 0ms 대기, 1000ms 진동, 1000ms 대기 패턴으로 반복 (Android)
+        Vibration.vibrate([0, 1000, 1000], true);
+      }
     } catch (error) {
       console.log('Error playing sound:', error);
     }
