@@ -6,7 +6,7 @@ const translations = {
   ko: {
     pomodoro: '뽀모도로',
     dragToSet: '원을 드래그하거나 프리셋을 선택하세요',
-    quickStart: '빠른 시작 (분)',
+    quickStart: '빠른 시작',
     themeColor: '테마 색상',
     language: '언어',
     focus: '집중 중',
@@ -37,7 +37,7 @@ const translations = {
   en: {
     pomodoro: 'POMODORO',
     dragToSet: 'Drag circle or select preset',
-    quickStart: 'QUICK START (MIN)',
+    quickStart: 'QUICK START',
     themeColor: 'Theme Color',
     language: 'Language',
     focus: 'FOCUS',
@@ -68,7 +68,7 @@ const translations = {
   ja: {
     pomodoro: 'ポモドーロ',
     dragToSet: '円をドラッグするかプリセットを選択',
-    quickStart: 'クイックスタート (分)',
+    quickStart: 'クイックスタート',
     themeColor: 'テーマカラー',
     language: '言語',
     focus: '集中',
