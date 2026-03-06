@@ -25,16 +25,18 @@ export default function CircularTimer({
   const { playSound, stopSound, isSoundOn, isVibrationOn, toggleSound, toggleVibration } = useSound();
   const [seconds, setSeconds] = useState(25 * 60); // 기본 25분
   const [isActive, setIsActive] = useState(false);
+  const [isFinished, setIsFinished] = useState(false);
   const [initialSeconds, setInitialSeconds] = useState(25 * 60); // 시작 시점의 총 시간
 
   const center = size / 2;
   const radius = (size - strokeWidth) / 2;
 
   useEffect(() => {
-    if (initialDuration) {
+    if (initialDuration !== undefined) {
       setSeconds(initialDuration);
       setInitialSeconds(initialDuration);
       setIsActive(false);
+      setIsFinished(false);
     }
   }, [initialDuration]);
 
@@ -54,6 +56,7 @@ export default function CircularTimer({
     } else if (seconds === 0) {
       if (isActive) {
         playSound(true); // 반복 재생
+        setIsFinished(true);
       }
       setIsActive(false);
     }
@@ -64,6 +67,7 @@ export default function CircularTimer({
   // 좌표를 각도로 변환하여 시간 설정
   const handleGesture = useCallback((event: GestureResponderEvent) => {
     if (isActive) return; // 타이머 작동 중에는 시간 조절 불가
+    setIsFinished(false);
 
     const { locationX, locationY } = event.nativeEvent;
     const x = locationX - center;
@@ -73,13 +77,12 @@ export default function CircularTimer({
     let angle = Math.atan2(y, x) * (180 / Math.PI) + 90;
     if (angle < 0) angle += 360;
 
-    // 각도를 분 단위로 변환 (360도 = 60분)
-    const newMinutes = Math.round((angle / 360) * 60);
-    // 최소 1분, 최대 60분
-    const clampedMinutes = Math.max(1, Math.min(60, newMinutes));
+    // 각도를 초 단위로 변환 (360도 = 3600초), 5초 단위로 스냅
+    const totalSeconds = (angle / 360) * 3600;
+    const snappedSeconds = Math.round(totalSeconds / 5) * 5;
     
-    setSeconds(clampedMinutes * 60);
-    setInitialSeconds(clampedMinutes * 60);
+    setSeconds(snappedSeconds);
+    setInitialSeconds(snappedSeconds);
   }, [isActive, center]);
 
   const panResponder = useMemo(() => 
@@ -117,12 +120,6 @@ export default function CircularTimer({
       y: centerY + (radius * Math.sin(angleInRadians))
     };
   }
-
-  // 현재 시간 비율 (설정된 시간 대비 남은 시간)
-  // 설정 모드일 때는 각도에 따라 보여주고, 타이머 작동 중일 때는 남은 시간 비율로 보여줌
-  const displayPercent = isActive 
-    ? seconds / initialSeconds 
-    : seconds / 3600 * 60; // 60분 기준 비율
 
   // 포맷팅 (MM:SS)
   const formatTime = (totalSeconds: number) => {
@@ -184,13 +181,14 @@ export default function CircularTimer({
 
       {/* 컨트롤 버튼 */}
       <View className="mt-12 flex-row gap-6 justify-center">
-        {seconds === 0 ? (
+        {isFinished ? (
           // 종료 상태: 종료 버튼만 표시
           <TouchableOpacity
             onPress={() => {
               stopSound();
               setSeconds(initialSeconds); // 원래 설정했던 시간으로 복귀
               setIsActive(false);
+              setIsFinished(false);
             }}
             className="px-10 py-4 rounded-2xl bg-red-500"
           >
@@ -208,7 +206,9 @@ export default function CircularTimer({
           // 대기/일시정지 상태: 시작 및 초기화 버튼 표시
           <>
             <TouchableOpacity
-              onPress={() => setIsActive(true)}
+              onPress={() => {
+                if (seconds > 0) setIsActive(true);
+              }}
               className={`px-10 py-4 rounded-2xl ${buttonColor}`}
             >
               <Text className="text-white font-bold text-lg">{t.start}</Text>
@@ -218,6 +218,7 @@ export default function CircularTimer({
               onPress={() => {
                 setIsActive(false);
                 setSeconds(initialSeconds); // 현재 설정된 시간으로 초기화
+                setIsFinished(false);
               }}
               className="px-10 py-4 rounded-2xl bg-gray-700"
             >
