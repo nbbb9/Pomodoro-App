@@ -14,6 +14,7 @@ export default function HomeScreen() {
   // 프리셋 관리
   const [presets, setPresets] = useState<number[]>([5, 10, 20]);
   const [selectedDuration, setSelectedDuration] = useState<number | undefined>(undefined);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
   
   // 모달 관리
   const [modalVisible, setModalVisible] = useState(false);
@@ -21,6 +22,7 @@ export default function HomeScreen() {
   const [inputText, setInputText] = useState('');
 
   const handlePresetPress = (minutes: number) => {
+    if (isTimerRunning) return;
     setSelectedDuration(minutes * 60);
     // 리렌더링을 위해 잠시 undefined로 설정했다가 값을 넣는 트릭이 필요할 수 있으나,
     // 여기서는 CircularTimer의 useEffect가 값 변경을 감지하므로 바로 설정합니다.
@@ -96,6 +98,7 @@ export default function HomeScreen() {
           color={theme.color} 
           initialDuration={selectedDuration}
           buttonColor={theme.bg}
+          onStatusChange={setIsTimerRunning}
         />
       </View>
 
@@ -113,9 +116,10 @@ export default function HomeScreen() {
               <TouchableOpacity
                 key={index}
                 onPress={() => handlePresetPress(min)}
-                onLongPress={() => openEditModal(index, min)}
+                onLongPress={() => !isTimerRunning && openEditModal(index, min)}
+                disabled={isTimerRunning}
                 style={isSelected ? { borderColor: theme.color, borderWidth: 2 } : {}}
-                className={`w-20 h-20 rounded-2xl items-center justify-center border border-white/10 ${theme.itemBg}`}
+                className={`w-20 h-20 rounded-2xl items-center justify-center border border-white/10 ${theme.itemBg} ${isTimerRunning ? 'opacity-30' : ''}`}
               >
                 <Text className={`text-2xl font-bold ${isSelected ? 'text-white' : 'text-gray-300'}`}>{min}</Text>
                 <Text className="text-gray-500 text-xs">min</Text>
@@ -126,7 +130,8 @@ export default function HomeScreen() {
           {/* 추가 버튼 */}
           <TouchableOpacity
             onPress={openAddModal}
-            className={`w-20 h-20 rounded-2xl items-center justify-center border border-dashed border-gray-600 ${theme.itemBg} opacity-50`}
+            disabled={isTimerRunning}
+            className={`w-20 h-20 rounded-2xl items-center justify-center border border-dashed border-gray-600 ${theme.itemBg} ${isTimerRunning ? 'opacity-20' : 'opacity-50'}`}
           >
             <Text className="text-gray-400 text-3xl font-light">+</Text>
           </TouchableOpacity>

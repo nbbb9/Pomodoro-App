@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, PanResponder, GestureResponderEvent, TouchableOpacity, Text } from 'react-native';
 import Svg, { Circle, Path, G, Text as SvgText } from 'react-native-svg';
 import { useLanguage } from '../context/LanguageContext';
@@ -9,6 +9,7 @@ interface CircularTimerProps {
   color?: string;
   initialDuration?: number; // 외부에서 시간을 설정하기 위한 prop
   buttonColor?: string;
+  onStatusChange?: (isActive: boolean) => void;
 }
 
 export default function CircularTimer({ 
@@ -16,7 +17,8 @@ export default function CircularTimer({
   strokeWidth = 40, 
   color = '#f87171',
   buttonColor = 'bg-emerald-500',
-  initialDuration 
+  initialDuration,
+  onStatusChange
 }: CircularTimerProps) {
   const { t } = useLanguage();
   const [seconds, setSeconds] = useState(25 * 60); // 기본 25분
@@ -34,6 +36,11 @@ export default function CircularTimer({
     }
   }, [initialDuration]);
 
+  // 상태 변경 시 부모에게 알림
+  useEffect(() => {
+    onStatusChange?.(isActive);
+  }, [isActive, onStatusChange]);
+
   // 타이머 로직
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -50,7 +57,7 @@ export default function CircularTimer({
   }, [isActive, seconds]);
 
   // 좌표를 각도로 변환하여 시간 설정
-  const handleGesture = (event: GestureResponderEvent) => {
+  const handleGesture = useCallback((event: GestureResponderEvent) => {
     if (isActive) return; // 타이머 작동 중에는 시간 조절 불가
 
     const { locationX, locationY } = event.nativeEvent;
@@ -68,16 +75,15 @@ export default function CircularTimer({
     
     setSeconds(clampedMinutes * 60);
     setInitialSeconds(clampedMinutes * 60);
-  };
+  }, [isActive, center]);
 
-  const panResponder = useRef(
+  const panResponder = useMemo(() => 
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponder: () => !isActive,
+      onMoveShouldSetPanResponder: () => !isActive,
       onPanResponderGrant: handleGesture,
       onPanResponderMove: handleGesture,
-    })
-  ).current;
+    }), [isActive, handleGesture]);
 
   // 부채꼴 경로 생성 함수
   const getArcPath = (percent: number) => {
