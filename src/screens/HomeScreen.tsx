@@ -12,38 +12,44 @@ export default function HomeScreen() {
   const navigation = useNavigation<any>();
   
   // 프리셋 관리
-  const [presets, setPresets] = useState<number[]>([5, 10, 20]);
+  // 초 단위로 저장 (5분=300, 10분=600, 20분=1200)
+  const [presets, setPresets] = useState<number[]>([300, 600, 1200]);
   const [selectedDuration, setSelectedDuration] = useState<number | undefined>(undefined);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   
   // 모달 관리
   const [modalVisible, setModalVisible] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [inputText, setInputText] = useState('');
+  const [inputMinutes, setInputMinutes] = useState('');
+  const [inputSeconds, setInputSeconds] = useState('');
 
-  const handlePresetPress = (minutes: number) => {
+  const handlePresetPress = (seconds: number) => {
     if (isTimerRunning) return;
-    setSelectedDuration(minutes * 60);
-    // 리렌더링을 위해 잠시 undefined로 설정했다가 값을 넣는 트릭이 필요할 수 있으나,
-    // 여기서는 CircularTimer의 useEffect가 값 변경을 감지하므로 바로 설정합니다.
-    // 만약 같은 값을 다시 눌렀을 때 리셋하고 싶다면 키를 변경하는 방식을 쓸 수도 있습니다.
+    setSelectedDuration(seconds);
   };
 
   const openAddModal = () => {
     setEditingIndex(null);
-    setInputText('');
+    setInputMinutes('');
+    setInputSeconds('');
     setModalVisible(true);
   };
 
-  const openEditModal = (index: number, minutes: number) => {
+  const openEditModal = (index: number, seconds: number) => {
     setEditingIndex(index);
-    setInputText(minutes.toString());
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    setInputMinutes(m.toString());
+    setInputSeconds(s.toString());
     setModalVisible(true);
   };
 
   const savePreset = () => {
-    const minutes = parseInt(inputText);
-    if (isNaN(minutes) || minutes <= 0 || minutes > 60) {
+    const m = parseInt(inputMinutes) || 0;
+    const s = parseInt(inputSeconds) || 0;
+    const totalSeconds = m * 60 + s;
+
+    if (totalSeconds <= 0) {
       Alert.alert(t.invalidInputTitle, t.invalidInputMessage);
       return;
     }
@@ -51,11 +57,11 @@ export default function HomeScreen() {
     if (editingIndex !== null) {
       // 수정
       const newPresets = [...presets];
-      newPresets[editingIndex] = minutes;
+      newPresets[editingIndex] = totalSeconds;
       setPresets(newPresets);
     } else {
       // 추가
-      setPresets([...presets, minutes]);
+      setPresets([...presets, totalSeconds]);
     }
     setModalVisible(false);
   };
@@ -110,19 +116,25 @@ export default function HomeScreen() {
           showsHorizontalScrollIndicator={false} 
           contentContainerStyle={{ paddingHorizontal: 24, gap: 12 }}
         >
-          {presets.map((min, index) => {
-            const isSelected = selectedDuration === min * 60;
+          {presets.map((seconds, index) => {
+            const isSelected = selectedDuration === seconds;
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            // 초가 0이면 '5 min', 아니면 '5:30' 형식으로 표시
+            const timeText = s === 0 ? `${m}` : `${m}:${s.toString().padStart(2, '0')}`;
+            const unitText = s === 0 ? t.minUnit : '';
+
             return (
               <TouchableOpacity
                 key={index}
-                onPress={() => handlePresetPress(min)}
-                onLongPress={() => !isTimerRunning && openEditModal(index, min)}
+                onPress={() => handlePresetPress(seconds)}
+                onLongPress={() => !isTimerRunning && openEditModal(index, seconds)}
                 disabled={isTimerRunning}
                 style={isSelected ? { borderColor: theme.color, borderWidth: 2 } : {}}
                 className={`w-20 h-20 rounded-2xl items-center justify-center border border-white/10 ${theme.itemBg} ${isTimerRunning ? 'opacity-30' : ''}`}
               >
-                <Text className={`text-2xl font-bold ${isSelected ? 'text-white' : 'text-gray-300'}`}>{min}</Text>
-                <Text className="text-gray-500 text-xs">min</Text>
+                <Text className={`text-2xl font-bold ${isSelected ? 'text-white' : 'text-gray-300'}`}>{timeText}</Text>
+                {unitText !== '' && <Text className="text-gray-500 text-xs">{unitText}</Text>}
               </TouchableOpacity>
             );
           })}
@@ -151,15 +163,26 @@ export default function HomeScreen() {
               {editingIndex !== null ? t.editPreset : t.addPreset}
             </Text>
             
-            <TextInput
-              className="bg-gray-900 text-white p-4 rounded-xl text-xl mb-4 text-center"
-              keyboardType="number-pad"
-              value={inputText}
-              onChangeText={setInputText}
-              placeholder={t.minutesPlaceholder}
-              placeholderTextColor="#6b7280"
-              maxLength={2}
-            />
+            <View className="flex-row gap-3 mb-6">
+              <View className="flex-1">
+                <Text className="text-gray-400 mb-2 text-center text-sm">{t.minutesLabel}</Text>
+                <TextInput
+                  className="bg-gray-900 text-white p-4 rounded-xl text-xl text-center"
+                  keyboardType="number-pad"
+                  value={inputMinutes}
+                  onChangeText={setInputMinutes}
+                />
+              </View>
+              <View className="flex-1">
+                <Text className="text-gray-400 mb-2 text-center text-sm">{t.secondsLabel}</Text>
+                <TextInput
+                  className="bg-gray-900 text-white p-4 rounded-xl text-xl text-center"
+                  keyboardType="number-pad"
+                  value={inputSeconds}
+                  onChangeText={setInputSeconds}
+                />
+              </View>
+            </View>
 
             <View className="flex-row gap-3">
               {editingIndex !== null && (
