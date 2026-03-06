@@ -23,13 +23,15 @@ export type SoundType = keyof typeof soundFiles;
 interface SoundContextType {
   soundType: SoundType;
   setSoundType: (type: SoundType) => void;
-  playSound: () => Promise<void>;
+  playSound: (loop?: boolean) => Promise<void>;
+  stopSound: () => Promise<void>;
 }
 
 const SoundContext = createContext<SoundContextType>({
   soundType: 'bell',
   setSoundType: () => {},
   playSound: async () => {},
+  stopSound: async () => {},
 });
 
 export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
@@ -64,7 +66,15 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
     };
   }, [sound]);
 
-  const playSound = async () => {
+  const stopSound = async () => {
+    if (sound) {
+      await sound.stopAsync();
+      await sound.unloadAsync();
+      setSound(null);
+    }
+  };
+
+  const playSound = async (loop = false) => {
     try {
       // 기존 사운드가 있다면 정리
       if (sound) {
@@ -87,7 +97,7 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
 
       const { sound: newSound } = await Audio.Sound.createAsync(
         source,
-        { shouldPlay: true } // 로드 즉시 재생
+        { shouldPlay: true, isLooping: loop } // 로드 즉시 재생 및 반복 설정
       );
       
       setSound(newSound);
@@ -97,7 +107,7 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <SoundContext.Provider value={{ soundType, setSoundType: changeSoundType, playSound }}>
+    <SoundContext.Provider value={{ soundType, setSoundType: changeSoundType, playSound, stopSound }}>
       {children}
     </SoundContext.Provider>
   );

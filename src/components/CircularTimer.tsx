@@ -22,7 +22,7 @@ export default function CircularTimer({
   onStatusChange
 }: CircularTimerProps) {
   const { t } = useLanguage();
-  const { playSound } = useSound();
+  const { playSound, stopSound } = useSound();
   const [seconds, setSeconds] = useState(25 * 60); // 기본 25분
   const [isActive, setIsActive] = useState(false);
   const [initialSeconds, setInitialSeconds] = useState(25 * 60); // 시작 시점의 총 시간
@@ -53,7 +53,7 @@ export default function CircularTimer({
       }, 1000);
     } else if (seconds === 0) {
       if (isActive) {
-        playSound();
+        playSound(true); // 반복 재생
       }
       setIsActive(false);
     }
@@ -183,26 +183,48 @@ export default function CircularTimer({
       </View>
 
       {/* 컨트롤 버튼 */}
-      <View className="mt-12 flex-row gap-6">
-        <TouchableOpacity
-          onPress={() => setIsActive(!isActive)}
-          className={`px-10 py-4 rounded-2xl ${isActive ? 'bg-yellow-500' : buttonColor}`}
-        >
-          <Text className="text-white font-bold text-lg">
-            {isActive ? t.pause : t.start}
-          </Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity
-          onPress={() => {
-            setIsActive(false);
-            setSeconds(25 * 60);
-            setInitialSeconds(25 * 60);
-          }}
-          className="px-10 py-4 rounded-2xl bg-gray-700"
-        >
-          <Text className="text-white font-bold text-lg">{t.reset}</Text>
-        </TouchableOpacity>
+      <View className="mt-12 flex-row gap-6 justify-center">
+        {seconds === 0 ? (
+          // 종료 상태: 종료 버튼만 표시
+          <TouchableOpacity
+            onPress={() => {
+              stopSound();
+              setSeconds(initialSeconds); // 원래 설정했던 시간으로 복귀
+              setIsActive(false);
+            }}
+            className="px-10 py-4 rounded-2xl bg-red-500"
+          >
+            <Text className="text-white font-bold text-lg">{t.stop}</Text>
+          </TouchableOpacity>
+        ) : isActive ? (
+          // 작동 중: 일시정지 버튼만 표시 (중앙 정렬)
+          <TouchableOpacity
+            onPress={() => setIsActive(false)}
+            className="px-10 py-4 rounded-2xl bg-yellow-500"
+          >
+            <Text className="text-white font-bold text-lg">{t.pause}</Text>
+          </TouchableOpacity>
+        ) : (
+          // 대기/일시정지 상태: 시작 및 초기화 버튼 표시
+          <>
+            <TouchableOpacity
+              onPress={() => setIsActive(true)}
+              className={`px-10 py-4 rounded-2xl ${buttonColor}`}
+            >
+              <Text className="text-white font-bold text-lg">{t.start}</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity
+              onPress={() => {
+                setIsActive(false);
+                setSeconds(initialSeconds); // 현재 설정된 시간으로 초기화
+              }}
+              className="px-10 py-4 rounded-2xl bg-gray-700"
+            >
+              <Text className="text-white font-bold text-lg">{t.reset}</Text>
+            </TouchableOpacity>
+          </>
+        )}
       </View>
     </View>
   );
